@@ -1,0 +1,124 @@
+﻿@page
+@model IndexModel
+@{
+    var language = HttpContext.Items["language"]?.ToString();
+    if (language == null)
+    {
+        language = "vi";
+    }
+    var pageLanguage = new Dictionary<string, Dictionary<string, string>>
+    {
+        ["vi"] = new Dictionary<string, string>
+        {
+            ["Title"] = "Mẫu",
+            ["GetSample"] = "Mẫu GET",
+            ["GetDescription"] = "Nhấn nút để gọi GET API và hiển thị kết quả JSON.",
+            ["GetButton"] = "Gọi GET /api/sample/get",
+            ["PostSample"] = "Mẫu POST",
+            ["PostDescription"] = "Điền thông tin và gửi JSON đến API.",
+            ["Name"] = "Tên",
+            ["Age"] = "Tuổi",
+            ["PostButton"] = "Gọi POST /api/sample/post",
+            ["YourName"] = "Tên của bạn",
+        },
+        ["en"] = new Dictionary<string, string>
+        {
+            ["Title"] = "Sample",
+            ["GetSample"] = "GET sample",
+            ["GetDescription"] = "Click the button to call the GET API and show the JSON response.",
+            ["GetButton"] = "Call GET /api/sample/get",
+            ["PostSample"] = "POST sample",
+            ["PostDescription"] = "Fill in the fields and submit to POST JSON to the API.",
+            ["Name"] = "Name",
+            ["Age"] = "Age",
+            ["PostButton"] = "Call POST /api/sample/post",
+            ["YourName"] = "Your name",
+        }
+    };
+    ViewData["Title"] = pageLanguage[language]["Title"];
+}
+<h3>@pageLanguage[language]["Title"]</h3>
+
+<div class="container mt-4" style="position: relative;">
+    <div class="row">
+        <div class="col-md-6">
+            <h5>@pageLanguage[language]["GetSample"]</h5>
+            <p>@pageLanguage[language]["GetDescription"]</p>
+            <button id="btn-get" class="btn btn-primary">@pageLanguage[language]["GetButton"]</button>
+            <pre id="get-result" style="background:#f8f9fa;padding:10px;margin-top:10px;min-height:60px;"></pre>
+        </div>
+
+        <div class="col-md-6">
+            <h5>@pageLanguage[language]["PostSample"]</h5>
+            <p>@pageLanguage[language]["PostDescription"]</p>
+            <div class="mb-2">
+                <label for="name">@pageLanguage[language]["Name"]</label>
+                <input id="name" class="form-control" placeholder="@pageLanguage[language]["YourName"]" />
+            </div>
+            <div class="mb-2">
+                <label for="age">@pageLanguage[language]["Age"]</label>
+                <input id="age" type="number" class="form-control" placeholder="@pageLanguage[language]["Age"]" />
+            </div>
+            <button id="btn-post" class="btn btn-success">@pageLanguage[language]["PostButton"]</button>
+            <pre id="post-result" style="background:#f8f9fa;padding:10px;margin-top:10px;min-height:60px;"></pre>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <script>
+        // Helper to render JSON nicely
+        function pretty(obj) {
+            try {
+                return JSON.stringify(obj, null, 2);
+            } catch (e) {
+                return String(obj);
+            }
+        }
+
+        async function callGet() {
+            const $res = $("#get-result");
+            $res.text('Loading...');
+            try {
+                const r = await fetch('/api/sample/get', { method: 'GET', headers: { 'Accept': 'application/json' } });
+                const data = await r.json();
+                $res.text(pretty(data));
+            } catch (err) {
+                $res.text('Error: ' + err.toString());
+            }
+        }
+
+        async function callPost() {
+            const $res = $("#post-result");
+            $res.text('Loading...');
+            const payload = {
+                Name: $('#name').val() || null,
+                Age: parseInt($('#age').val() || '0', 10)
+            };
+            try {
+                const r = await fetch('/api/sample/post', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await r.json();
+                $res.text(pretty(data));
+            } catch (err) {
+                $res.text('Error: ' + err.toString());
+            }
+        }
+
+        $(function() {
+            $('#btn-get').on('click', callGet);
+            $('#btn-post').on('click', callPost);
+        });
+    </script>
+}
